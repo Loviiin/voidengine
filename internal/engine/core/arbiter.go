@@ -39,7 +39,7 @@ func (a *Arbiter) Unregister(playerID string) {
 	delete(a.sessionNotify, playerID)
 }
 
-func newArbiter(module GameModule) *Arbiter {
+func NewArbiter(module GameModule) *Arbiter {
 	return &Arbiter{
 		sessionNotify: make(map[string]chan struct{}),
 		players: make(map[string]PlayerState),
