@@ -16,7 +16,51 @@ type Arbiter struct{
 	muEstado sync.RWMutex
 
 	activeModule GameModule
-	actionChan chan Action
+	actionChan   chan Action
+}
+
+func (a *Arbiter) applyDelta(delta StateDelta) {
+	switch delta.Type {
+	case DeltaMovePlayer:
+		if p, ok := a.players[delta.PlayerID]; ok {
+			if pos, ok := delta.Payload.(Vec3); ok {
+				p.Position = pos
+				a.players[delta.PlayerID] = p
+			}
+		}
+	case DeltaSpawnObject:
+		if obj, ok := delta.Payload.(WorldObject); ok {
+			a.objects = append(a.objects, obj)
+		}
+	case DeltaRemoveObject:
+		if id, ok := delta.Payload.(string); ok {
+			for i, obj := range a.objects {
+				if obj.ID == id {
+					a.objects = append(a.objects[:i], a.objects[i+1:]...)
+					break
+				}
+			}
+		}
+	case DeltaUpdateMeta:
+		if p, ok := a.players[delta.PlayerID]; ok {
+			if meta, ok := delta.Payload.(map[string]any); ok {
+				if p.Metadata == nil {
+					p.Metadata = make(map[string]any)
+				}
+				for k, v := range meta {
+					p.Metadata[k] = v
+				}
+				a.players[delta.PlayerID] = p
+			}
+		}
+	}
+}
+
+func (a *Arbiter) ApplyDelta(delta StateDelta) {
+	a.muEstado.Lock()
+	defer a.muEstado.Unlock()
+
+	a.applyDelta(delta)
 }
 
 func (a *Arbiter) Register(playerID string) {
