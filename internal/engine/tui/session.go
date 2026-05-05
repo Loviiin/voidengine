@@ -2,36 +2,43 @@ package tui
 
 import (
 	"voidengine/internal/engine/core"
+	"voidengine/internal/engine/render"
 	"voidengine/internal/network"
 )
 
 type PlayerSession struct {
-	PlayerID   string
-	CameraMode string
-	CameraPos core.Vec3
-	ZBuffer    [][]float64
-	IsDirty    bool
+	PlayerID    string
+	Camera      *render.Camera
+	ZBuffer     [][]float64
+	Screen      [][]rune
 	Connection  network.Session
-	ActionChan chan core.Action
-	NotifyChan chan struct{}
+	ActionChan  chan core.Action
+	NotifyChan  chan struct{}
+	getSnapshot func() core.GameSnapshot
+	onClose     func()
 }
 
-func NewPlayerSession(id string, conn network.Session) *PlayerSession {
+func NewPlayerSession(id string, conn network.Session, actionChan chan core.Action, getSnapshot func() core.GameSnapshot, onClose func()) *PlayerSession {
 	width, height := conn.WindowSize()
-	buffer := make([][]float64, height)
-	for i := range buffer {
-		buffer[i] = make([]float64, width)
+
+	zbuf := make([][]float64, height)
+	screen := make([][]rune, height)
+	for i := 0; i < height; i++ {
+		zbuf[i] = make([]float64, width)
+		screen[i] = make([]rune, width)
 	}
-	action := make(chan core.Action, 10)
+
 	notify := make(chan struct{}, 10)
+
 	return &PlayerSession{
-		PlayerID:   id,
-		CameraMode: "default",
-		CameraPos:  core.Vec3{X: 0, Y: 0, Z: 0},
-		ZBuffer:    buffer,
-		IsDirty:    false,
+		PlayerID:    id,
+		Camera:      &render.Camera{Position: core.Vec3{X: 0, Y: 0, Z: -10}, Mode: render.CameraModeOrbital},
+		ZBuffer:     zbuf,
+		Screen:      screen,
 		Connection:  conn,
-		ActionChan: action,
-		NotifyChan: notify,
+		ActionChan:  actionChan,
+		NotifyChan:  notify,
+		getSnapshot: getSnapshot,
+		onClose:     onClose,
 	}
 }
