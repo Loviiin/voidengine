@@ -123,7 +123,8 @@ func (a *Arbiter) Start() {
 
 			a.muEstado.Lock()
 			for _, delta := range deltas {
-			a.applyDelta(delta)
+				a.applyDelta(delta)
+			}
 			a.muEstado.Unlock()
 
 			a.muSessoes.RLock()
@@ -132,14 +133,6 @@ func (a *Arbiter) Start() {
 				case ch <- struct{}{}:
 				default:
 				}
-			if len(a.objects) == 0 {
-				a.objects = append(a.objects, WorldObject{
-					ID:       "origin-marker",
-					Type:     "marker",
-					Position: Vec3{X: 0, Y: 0, Z: 8},
-					Metadata: map[string]any{"char": "#"},
-				})
-			}
 			}
 			a.muSessoes.RUnlock()
 		}
