@@ -11,6 +11,7 @@ import (
 
 	"voidengine/internal/engine/core"
 	"voidengine/internal/engine/tui"
+	"voidengine/internal/game"
 
 	"github.com/charmbracelet/ssh"
 
@@ -42,29 +43,19 @@ func (a *adapterSSH) Close() error {
 }
 
 func main() {
-	game := &core.DummyModule{}
-	if err := game.Init(core.ModuleConfig{}); err != nil {
+	gameModule := &core.DummyModule{}
+	if err := gameModule.Init(core.ModuleConfig{}); err != nil {
 		log.Fatalln("Erro ao inicializar módulo de jogo:", err)
 	}
 
-	arbiter := core.NewArbiter(game)
+	arbiter := core.NewArbiter(gameModule)
 
 	arbiter.Start()
 
-	core.StartLoop(game, arbiter)
+	core.StartLoop(gameModule, arbiter)
 
-	arbiter.ApplyDelta(core.StateDelta{
-		Type:    core.DeltaSpawnObject,
-		Payload: core.WorldObject{ID: "obj1", Position: core.Vec3{X: 0, Y: 0, Z: 5}, Metadata: map[string]any{"char": "#"}},
-	})
-	arbiter.ApplyDelta(core.StateDelta{
-		Type:    core.DeltaSpawnObject,
-		Payload: core.WorldObject{ID: "obj2", Position: core.Vec3{X: -4, Y: 0, Z: 8}, Metadata: map[string]any{"char": "@"}},
-	})
-	arbiter.ApplyDelta(core.StateDelta{
-		Type:    core.DeltaSpawnObject,
-		Payload: core.WorldObject{ID: "obj3", Position: core.Vec3{X: 4, Y: 0, Z: 8}, Metadata: map[string]any{"char": "&"}},
-	})
+	// Spawna os modelos voxel do mundo
+	game.SpawnWorldModels(arbiter)
 
 	host := "localhost"
 	port := 2222
