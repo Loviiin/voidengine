@@ -4,7 +4,6 @@ import (
 	"voidengine/internal/engine/core"
 )
 
-// CameraMode defines how the camera behaves (e.g., orbital, first-person).
 type CameraMode int
 
 const (
@@ -20,7 +19,6 @@ type Camera struct {
 func (cam *Camera) RenderFrame(snap core.GameSnapshot, localPlayerID string, width, height int, zbuf [][]float64, screen [][]rune) string {
 	Clear(zbuf, screen)
 
-	// Desenhar Objetos do Mundo
 	for _, o := range snap.Objects {
 		rel := core.Vec3{
 			X: o.Position.X - cam.Position.X,
@@ -28,12 +26,12 @@ func (cam *Camera) RenderFrame(snap core.GameSnapshot, localPlayerID string, wid
 			Z: o.Position.Z - cam.Position.Z,
 		}
 
-		u, v, z, visible := ProjectToScreen(rel, width, height)
-		if !visible {
+		u, v, z, _ := ProjectToScreen(rel, width, height)
+
+		if z <= 0.1 {
 			continue
 		}
 
-		// Tenta extrair um char do metadata, senão usa '#'
 		char := '#'
 		if m, ok := o.Metadata["char"]; ok {
 			if s, sok := m.(string); sok && len(s) > 0 {
@@ -41,10 +39,27 @@ func (cam *Camera) RenderFrame(snap core.GameSnapshot, localPlayerID string, wid
 			}
 		}
 
-		Draw(zbuf, screen, u, v, z, char)
+		baseSize := 1.0
+		boxWidth := int((baseSize / rel.Z) * scaleX * fontCorrection)
+		boxHeight := int((baseSize / rel.Z) * scaleY)
+
+		if boxWidth < 1 {
+			boxWidth = 1
+		}
+		if boxHeight < 1 {
+			boxHeight = 1
+		}
+
+		halfW := boxWidth / 2
+		halfH := boxHeight / 2
+
+		for dy := -halfH; dy <= halfH; dy++ {
+			for dx := -halfW; dx <= halfW; dx++ {
+				Draw(zbuf, screen, u+dx, v+dy, z, char)
+			}
+		}
 	}
 
-	// Desenhar Outros Jogadores
 	for _, p := range snap.Players {
 		if p.ID == localPlayerID {
 			continue

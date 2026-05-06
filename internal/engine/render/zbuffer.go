@@ -23,8 +23,6 @@ func Draw(zbuffer [][]float64, screen [][]rune, u, v int, z float64, char rune) 
 		return
 	}
 
-	// 2. O Teste de Profundidade (Z-Test)
-	// Se o 'z' deste pixel for menor que o guardado, ele está na frente
 	if z < zbuffer[v][u] {
 		zbuffer[v][u] = z
 		screen[v][u] = char

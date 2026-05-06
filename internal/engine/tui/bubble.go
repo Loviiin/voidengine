@@ -42,8 +42,7 @@ func (s *PlayerSession) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			return s, tea.Quit
 		}
-
-		// TODO: Passar os inputs para o controls.go tratar as intenções de movimento (WASD/Tab)
+		HandleInput(s, msg)
 		return s, nil
 	}
 

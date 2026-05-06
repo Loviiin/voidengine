@@ -7,8 +7,6 @@ import (
 const (
 	fontCorrection = 2.0
 
-	// scaleX e scaleY definem o "zoom" ou Campo de Visão (FOV) da câmera.
-	// Valores entre 30.0 e 50.0 costumam funcionar bem para terminais.
 	scaleX = 40.0
 	scaleY = 40.0
 )
@@ -24,7 +22,6 @@ func ProjectToScreen(pos core.Vec3, screenWidth, screenHeight int) (u, v int, z 
 
 	projU := (pos.X/pos.Z)*scaleX*fontCorrection + centerX
 	projV := (pos.Y/pos.Z)*scaleY + centerY
-
 
 	u = int(projU)
 	v = int(projV)

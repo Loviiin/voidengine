@@ -7,7 +7,6 @@ import (
 	"github.com/charmbracelet/wish"
 )
 
-// SSHTransport implementa a interface Transport definida na arquitetura.
 type SSHTransport struct {
 	server   *ssh.Server
 	sessions chan Session
@@ -19,7 +18,7 @@ func (t *SSHTransport) Listen(addr string) (<-chan Session, error) {
 
 	s, err := wish.NewServer(
 		wish.WithAddress(addr),
-		wish.WithHostKeyPath("id_rsa"), // Em produção, aponte para um diretório seguro
+		wish.WithHostKeyPath("id_rsa"),
 		wish.WithMiddleware(
 			func(h ssh.Handler) ssh.Handler {
 				return func(s ssh.Session) {
@@ -32,7 +31,7 @@ func (t *SSHTransport) Listen(addr string) (<-chan Session, error) {
 					t.sessions <- wrappedSession
 
 					<-s.Context().Done()
-					
+
 					log.Printf("Jogador desconectado: %s", s.RemoteAddr())
 				}
 			},
@@ -44,7 +43,6 @@ func (t *SSHTransport) Listen(addr string) (<-chan Session, error) {
 	}
 	t.server = s
 
-	// Inicia o servidor em uma goroutine para não travar a execução do Game Loop
 	go func() {
 		log.Printf("Servidor SSH escutando em %s", addr)
 
@@ -67,11 +65,6 @@ func (t *SSHTransport) Close() error {
 	return nil
 }
 
-// ---------------------------------------------------------
-// Wrapper Privado para implementar a interface Session
-// ---------------------------------------------------------
-
-// sshSessionWrapper adapta ssh.Session para network.Session.
 type sshSessionWrapper struct {
 	ssh.Session
 }

@@ -32,23 +32,18 @@ const (
 	DeltaUpdateMeta   DeltaType = "update_meta"
 )
 
-// StateDelta é a única forma de um módulo MODIFICAR o estado global.
 type StateDelta struct {
 	Type     DeltaType
-	PlayerID string // jogador afetado
+	PlayerID string
 	Payload  any
 }
 
-// Action é uma intenção de um jogador enviada ao árbitro.
-// O árbitro passa para o módulo de jogo, que decide se é válida.
 type Action struct {
 	PlayerID string
 	Type     string
 	Payload  map[string]any
 }
 
-// ModuleConfig carrega as configurações iniciais para um módulo de jogo.
-// Cada módulo define o que precisa ler daqui.
 type ModuleConfig struct {
 	Settings map[string]any
 }
