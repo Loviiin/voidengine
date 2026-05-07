@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"voidengine/internal/engine/core"
+	"voidengine/internal/engine/render"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
@@ -65,6 +66,11 @@ func (s *PlayerSession) View() string {
 	height := len(s.ZBuffer)
 
 	snap := s.getSnapshot()
+	if s.Camera.Mode == render.CameraModeFirstPerson {
+		if player, ok := snap.Players[s.PlayerID]; ok {
+			s.Camera.Position = player.Position
+		}
+	}
 
 	frame := s.Camera.RenderFrame(snap, s.PlayerID, width, height, s.ZBuffer, s.Screen)
 	if !core.IsDebugEnabled() {

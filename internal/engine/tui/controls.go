@@ -22,6 +22,27 @@ func moveRight(cam *render.Camera, step float64) {
 	cam.Position.Z -= math.Sin(cam.Yaw) * step
 }
 
+func movePlayerInWorld(s *PlayerSession, forwardStep, rightStep float64) {
+	snap := s.getSnapshot()
+	current, ok := snap.Players[s.PlayerID]
+	if !ok {
+		return
+	}
+
+	forwardX := math.Sin(s.Camera.Yaw)
+	forwardZ := math.Cos(s.Camera.Yaw)
+	rightX := math.Cos(s.Camera.Yaw)
+	rightZ := -math.Sin(s.Camera.Yaw)
+
+	newPos := core.Vec3{
+		X: current.Position.X + forwardX*forwardStep + rightX*rightStep,
+		Y: current.Position.Y,
+		Z: current.Position.Z + forwardZ*forwardStep + rightZ*rightStep,
+	}
+
+	sendAction(s, "move", newPos)
+}
+
 // HandleInput traduz eventos de teclado em mudanças de estado local ou ações globais.
 func HandleInput(s *PlayerSession, msg tea.KeyMsg) {
 	switch msg.String() {
@@ -33,16 +54,32 @@ func HandleInput(s *PlayerSession, msg tea.KeyMsg) {
 		}
 		return
 	case "w", "up":
-		moveForward(s.Camera, moveStep)
+		if s.Camera.Mode == render.CameraModeOrbital {
+			moveForward(s.Camera, moveStep)
+			return
+		}
+		movePlayerInWorld(s, moveStep, 0)
 		return
 	case "s", "down":
-		moveForward(s.Camera, -moveStep)
+		if s.Camera.Mode == render.CameraModeOrbital {
+			moveForward(s.Camera, -moveStep)
+			return
+		}
+		movePlayerInWorld(s, -moveStep, 0)
 		return
 	case "a", "left":
-		moveRight(s.Camera, -moveStep)
+		if s.Camera.Mode == render.CameraModeOrbital {
+			moveRight(s.Camera, -moveStep)
+			return
+		}
+		movePlayerInWorld(s, 0, -moveStep)
 		return
 	case "d", "right":
-		moveRight(s.Camera, moveStep)
+		if s.Camera.Mode == render.CameraModeOrbital {
+			moveRight(s.Camera, moveStep)
+			return
+		}
+		movePlayerInWorld(s, 0, moveStep)
 		return
 	case "q":
 		s.Camera.Yaw -= yawTurnStep
