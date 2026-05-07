@@ -1,11 +1,26 @@
 package tui
 
 import (
+	"math"
+
 	"voidengine/internal/engine/core"
 	"voidengine/internal/engine/render"
 
 	tea "github.com/charmbracelet/bubbletea"
 )
+
+const yawTurnStep = 0.10
+const moveStep = 0.5
+
+func moveForward(cam *render.Camera, step float64) {
+	cam.Position.X += math.Sin(cam.Yaw) * step
+	cam.Position.Z += math.Cos(cam.Yaw) * step
+}
+
+func moveRight(cam *render.Camera, step float64) {
+	cam.Position.X += math.Cos(cam.Yaw) * step
+	cam.Position.Z -= math.Sin(cam.Yaw) * step
+}
 
 // HandleInput traduz eventos de teclado em mudanças de estado local ou ações globais.
 func HandleInput(s *PlayerSession, msg tea.KeyMsg) {
@@ -18,16 +33,22 @@ func HandleInput(s *PlayerSession, msg tea.KeyMsg) {
 		}
 		return
 	case "w", "up":
-		s.Camera.Position.Z += 0.5
+		moveForward(s.Camera, moveStep)
 		return
 	case "s", "down":
-		s.Camera.Position.Z -= 0.5
+		moveForward(s.Camera, -moveStep)
 		return
 	case "a", "left":
-		s.Camera.Position.X -= 0.5
+		moveRight(s.Camera, -moveStep)
 		return
 	case "d", "right":
-		s.Camera.Position.X += 0.5
+		moveRight(s.Camera, moveStep)
+		return
+	case "q":
+		s.Camera.Yaw -= yawTurnStep
+		return
+	case "e":
+		s.Camera.Yaw += yawTurnStep
 		return
 	}
 }

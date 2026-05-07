@@ -22,7 +22,7 @@ func (d *DummyModule) HandleAction(action Action) ([]StateDelta, error) {
 }
 
 func (d *DummyModule) Requires3D() bool {
-	return false
+	return true
 }
 
 func (d *DummyModule) RequiresPhysicsTick() bool {

@@ -1,11 +1,13 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"fmt"
 	"log"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -42,7 +44,40 @@ func (a *adapterSSH) Close() error {
 	return a.session.Close()
 }
 
+func loadDotEnv(path string) {
+	file, err := os.Open(path)
+	if err != nil {
+		return
+	}
+	defer file.Close()
+
+	scanner := bufio.NewScanner(file)
+	for scanner.Scan() {
+		line := strings.TrimSpace(scanner.Text())
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+
+		parts := strings.SplitN(line, "=", 2)
+		if len(parts) != 2 {
+			continue
+		}
+
+		key := strings.TrimSpace(parts[0])
+		value := strings.TrimSpace(parts[1])
+		if key == "" {
+			continue
+		}
+
+		if _, alreadySet := os.LookupEnv(key); !alreadySet {
+			_ = os.Setenv(key, value)
+		}
+	}
+}
+
 func main() {
+	loadDotEnv(".env")
+
 	gameModule := &core.DummyModule{}
 	if err := gameModule.Init(core.ModuleConfig{}); err != nil {
 		log.Fatalln("Erro ao inicializar módulo de jogo:", err)

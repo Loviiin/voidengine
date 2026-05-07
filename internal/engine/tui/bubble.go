@@ -1,7 +1,13 @@
 package tui
 
 import (
+	"fmt"
+	"strings"
+
+	"voidengine/internal/engine/core"
+
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
 )
 
 type notifyMsg struct{}
@@ -60,5 +66,36 @@ func (s *PlayerSession) View() string {
 
 	snap := s.getSnapshot()
 
-	return s.Camera.RenderFrame(snap, s.PlayerID, width, height, s.ZBuffer, s.Screen)
+	frame := s.Camera.RenderFrame(snap, s.PlayerID, width, height, s.ZBuffer, s.Screen)
+	if !core.IsDebugEnabled() {
+		return frame
+	}
+
+	metrics := core.GetLoopMetrics()
+	metricsText := fmt.Sprintf("FPS: %.0f | Ticks: %.0f", metrics.FPS, metrics.TickRate)
+
+	lines := strings.Split(frame, "\n")
+	if len(lines) > 0 && len(lines[0]) > 0 {
+		overlayStyle := lipgloss.NewStyle().
+			Foreground(lipgloss.Color("10")).
+			Bold(true)
+
+		styledMetrics := overlayStyle.Render(metricsText)
+
+		firstLine := lines[0]
+		if len(firstLine) > len(metricsText) {
+			endPos := len(firstLine) - len(metricsText)
+			if endPos > 0 {
+				lines[0] = firstLine[:endPos] + styledMetrics
+			} else {
+				lines[0] = styledMetrics
+			}
+		} else {
+			lines[0] = styledMetrics
+		}
+
+		frame = strings.Join(lines, "\n")
+	}
+
+	return frame
 }

@@ -1,6 +1,8 @@
 package render
 
 import (
+	"math"
+
 	"voidengine/internal/engine/core"
 )
 
@@ -14,6 +16,18 @@ const (
 type Camera struct {
 	Position core.Vec3
 	Mode     CameraMode
+	Yaw      float64
+}
+
+func applyYaw(rel core.Vec3, yaw float64) core.Vec3 {
+	cosYaw := math.Cos(yaw)
+	sinYaw := math.Sin(yaw)
+
+	return core.Vec3{
+		X: rel.X*cosYaw - rel.Z*sinYaw,
+		Y: rel.Y,
+		Z: rel.X*sinYaw + rel.Z*cosYaw,
+	}
 }
 
 func (cam *Camera) RenderFrame(snap core.GameSnapshot, localPlayerID string, width, height int, zbuf [][]float64, screen [][]rune) string {
@@ -51,14 +65,15 @@ func (cam *Camera) RenderFrame(snap core.GameSnapshot, localPlayerID string, wid
 				Y: voxelPos.Y - cam.Position.Y,
 				Z: voxelPos.Z - cam.Position.Z,
 			}
+			viewPos := applyYaw(rel, cam.Yaw)
 
-			u, v, z, _ := ProjectToScreen(rel, width, height)
+			u, v, z, _ := ProjectToScreen(viewPos, width, height)
 			if z <= 0.1 {
 				continue
 			}
 
-			boxWidth := int((baseSize / rel.Z) * scaleX * fontCorrection)
-			boxHeight := int((baseSize / rel.Z) * scaleY)
+			boxWidth := int((baseSize / viewPos.Z) * scaleX * fontCorrection)
+			boxHeight := int((baseSize / viewPos.Z) * scaleY)
 
 			if boxWidth < 1 {
 				boxWidth = 1
@@ -88,8 +103,9 @@ func (cam *Camera) RenderFrame(snap core.GameSnapshot, localPlayerID string, wid
 			Y: p.Position.Y - cam.Position.Y,
 			Z: p.Position.Z - cam.Position.Z,
 		}
+		viewPos := applyYaw(rel, cam.Yaw)
 
-		u, v, z, visible := ProjectToScreen(rel, width, height)
+		u, v, z, visible := ProjectToScreen(viewPos, width, height)
 		if !visible {
 			continue
 		}
