@@ -28,6 +28,15 @@ func (a *Arbiter) applyDelta(delta StateDelta) {
 				a.players[delta.PlayerID] = p
 			}
 		}
+	case DeltaSpawnPlayer:
+		if p, ok := delta.Payload.(PlayerState); ok {
+			if p.ID == "" {
+				p.ID = delta.PlayerID
+			}
+			a.players[p.ID] = p
+		}
+	case DeltaRemovePlayer:
+		delete(a.players, delta.PlayerID)
 	case DeltaSpawnObject:
 		if obj, ok := delta.Payload.(WorldObject); ok {
 			a.objects = append(a.objects, obj)

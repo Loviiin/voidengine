@@ -27,6 +27,8 @@ type DeltaType string
 
 const (
 	DeltaMovePlayer   DeltaType = "move_player"
+	DeltaSpawnPlayer  DeltaType = "spawn_player"
+	DeltaRemovePlayer DeltaType = "remove_player"
 	DeltaSpawnObject  DeltaType = "spawn_object"
 	DeltaRemoveObject DeltaType = "remove_object"
 	DeltaUpdateMeta   DeltaType = "update_meta"

@@ -17,8 +17,22 @@ func (d *DummyModule) Tick(state GameSnapshot) []StateDelta {
 }
 
 func (d *DummyModule) HandleAction(action Action) ([]StateDelta, error) {
-	fmt.Printf("[DummyModule] Ação recebida: player=%s type=%s\n", action.PlayerID, action.Type)
-	return nil, nil
+	if action.Type != "move" {
+		return nil, nil
+	}
+
+	x, xOK := action.Payload["x"].(float64)
+	y, yOK := action.Payload["y"].(float64)
+	z, zOK := action.Payload["z"].(float64)
+	if !xOK || !yOK || !zOK {
+		return nil, fmt.Errorf("payload inválido para move: %v", action.Payload)
+	}
+
+	return []StateDelta{{
+		Type:     DeltaMovePlayer,
+		PlayerID: action.PlayerID,
+		Payload:  Vec3{X: x, Y: y, Z: z},
+	}}, nil
 }
 
 func (d *DummyModule) Requires3D() bool {

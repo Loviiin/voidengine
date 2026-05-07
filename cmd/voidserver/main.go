@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/signal"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -22,6 +23,8 @@ import (
 	"github.com/charmbracelet/wish/bubbletea"
 	"github.com/charmbracelet/wish/logging"
 )
+
+var playerLabelCounter uint64
 
 type adapterSSH struct {
 	session ssh.Session
@@ -111,7 +114,20 @@ func main() {
 					playerID = "guest_" + fmt.Sprint(time.Now().Unix())
 				}
 
+				playerLabel := fmt.Sprintf("player%d", atomic.AddUint64(&playerLabelCounter, 1))
+
+				log.Printf("Jogador conectado: %s (%s)\n", playerID, playerLabel)
+
 				notifyChan := arbiter.Register(playerID)
+				arbiter.ApplyDelta(core.StateDelta{
+					Type:     core.DeltaSpawnPlayer,
+					PlayerID: playerID,
+					Payload: core.PlayerState{
+						ID:       playerID,
+						Position: core.Vec3{X: 0, Y: 0, Z: 0},
+						Metadata: map[string]any{"label": playerLabel},
+					},
+				})
 
 				netConn := &adapterSSH{session: s}
 				playerSession := tui.NewPlayerSession(
@@ -119,7 +135,13 @@ func main() {
 					netConn,
 					arbiter.ActionChan(),
 					arbiter.Snapshot,
-					func() { arbiter.Unregister(playerID) },
+					func() {
+						arbiter.ApplyDelta(core.StateDelta{
+							Type:     core.DeltaRemovePlayer,
+							PlayerID: playerID,
+						})
+						arbiter.Unregister(playerID)
+					},
 				)
 				playerSession.NotifyChan = notifyChan
 

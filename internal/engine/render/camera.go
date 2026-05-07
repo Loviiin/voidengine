@@ -1,6 +1,7 @@
 package render
 
 import (
+	"fmt"
 	"math"
 
 	"voidengine/internal/engine/core"
@@ -27,6 +28,20 @@ func applyYaw(rel core.Vec3, yaw float64) core.Vec3 {
 		X: rel.X*cosYaw - rel.Z*sinYaw,
 		Y: rel.Y,
 		Z: rel.X*sinYaw + rel.Z*cosYaw,
+	}
+}
+
+func drawText(screen [][]rune, text string, x, y int) {
+	if y < 0 || y >= len(screen) {
+		return
+	}
+
+	for i, r := range text {
+		px := x + i
+		if px < 0 || px >= len(screen[y]) {
+			continue
+		}
+		screen[y][px] = r
 	}
 }
 
@@ -111,6 +126,18 @@ func (cam *Camera) RenderFrame(snap core.GameSnapshot, localPlayerID string, wid
 		}
 
 		Draw(zbuf, screen, u, v, z, '@')
+
+		label := p.ID
+		if p.Metadata != nil {
+			if rawLabel, ok := p.Metadata["label"]; ok {
+				if labelText, ok := rawLabel.(string); ok && labelText != "" {
+					label = labelText
+				}
+			}
+		}
+
+		labelX := u - len([]rune(label))/2
+		drawText(screen, fmt.Sprintf("[%s]", label), labelX-1, v-1)
 	}
 
 	return RenderToString(screen)
